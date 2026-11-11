@@ -61,3 +61,11 @@ keep their parity), so δ(S,T) ≥ δ* ≥ 0.
 * g < f everywhere (Heinrich–Hell–Kirkpatrick–Liu 1990): h ≡ 0, condition without components.
 * g = f: h = Tutte's q, recovering the statement of `FFactor.tutte_f_factor` (library sanity
   lemma only).
+
+## Build / verification (2026-11-11)
+All modules compiled with lean v4.35.0-rc3 against the shared Mathlib and the pinned
+tutte-f-factor clone (C:\lean\lovasz_gf_deps\tutte-f-factor @ dc3bbce, oleans built in its own
+.lake/build), via C:\lean\lovasz_gf_deps\lgfrun.py / build_own.sh under the global Lean lock
+(`lake build` itself stalled > 15 min in trace checking, so modules were compiled directly in
+dependency order). Axioms: propext, Classical.choice, Quot.sound. Challenge vs Solution
+`pp.all` of both theorems and of `tightOddCount`: identical (C:\lean\lovasz_gf_deps\check).
