@@ -1,0 +1,29 @@
+name = "lovasz_gf"
+version = "0.1.0"
+defaultTargets = ["LovaszGF", "LovaszGFChallenge", "LovaszGFSolution"]
+requiresModuleSystem = true
+
+[leanOptions]
+relaxedAutoImplicit = false
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.35.0-rc3"
+
+[[require]]
+name = "tutte_f_factor"
+git = "https://github.com/jtraverso/tutte-f-factor"
+rev = "dc3bbce463c80c499d3e9fa072d13f9145d907d0"
+
+[[lean_lib]]
+name = "LovaszGF"
+globs = ["LovaszGF.+"]
+
+[[lean_lib]]
+name = "LovaszGFChallenge"
+roots = ["LovaszGFChallenge"]
+
+[[lean_lib]]
+name = "LovaszGFSolution"
+roots = ["LovaszGFSolution"]

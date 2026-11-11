@@ -1,0 +1,15 @@
+{
+  "challenge_module": "LovaszGFChallenge",
+  "solution_module": "LovaszGFSolution",
+  "theorem_names": [
+    "LovaszGF.lovasz_gf_factor",
+    "LovaszGF.gf_factor_of_lt"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}

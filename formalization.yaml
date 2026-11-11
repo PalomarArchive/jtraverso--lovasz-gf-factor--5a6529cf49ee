@@ -1,0 +1,136 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Lovász's (g,f)-factor theorem"
+  description: >-
+    A Lean 4 / Mathlib proof of Lovász's (g,f)-factor theorem (1970): for a finite simple graph G
+    and g ≤ f : V → ℕ, G has a spanning subgraph H with g(v) ≤ deg_H(v) ≤ f(v) for every vertex
+    if and only if, for all disjoint vertex sets S and T, h(S,T) ≤ Σ_{v∈S} f(v) + Σ_{v∈T}
+    (deg_{G−S}(v) − g(v)), where h(S,T) is the number of components C of G − (S ∪ T) with g = f on
+    C and Σ_{v∈C} f(v) + e(C,T) odd (lovasz_gf_factor). As a corollary, the criterion of
+    Heinrich, Hell, Kirkpatrick and Liu for g < f, without the component term (gf_factor_of_lt).
+    The proof reduces the theorem to Tutte's f-factor theorem, imported as a lake dependency from
+    PALOMAR-2026-10-18-000005, through a gadget: f(v) − g(v) slack vertices are joined to each
+    vertex v, and the slack vertices together with one extra vertex form a clique, with target
+    degree 1 on slack vertices and (Σ g) mod 2 on the extra vertex. One definition beyond
+    Mathlib's (h(S,T), tightOddCount); g and f are natural-number valued.
+  authors:
+    - "Juan Pablo Traverso Gianini"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Juan Pablo Traverso Gianini"
+
+classification:
+  arxiv: ["math.CO"]
+  msc2020: ["05C70"]
+
+repository:
+  role: "substantive-development"
+
+sources:
+  - title: "Subgraphs with prescribed valencies"
+    authors:
+      - "László Lovász"
+    id: "doi:10.1016/S0021-9800(70)80033-3"
+    type: "paper"
+    location: "Journal of Combinatorial Theory 8 (1970), 391–416"
+    relationship: "formalizes"
+    note: >-
+      The (g,f)-factor theorem. The formalized proof is a reduction to Tutte's f-factor theorem
+      through a slack gadget, not Lovász's original argument. The formalization is by a different
+      author; the article's author was not involved.
+    license: "all rights reserved"
+    author_endorsement: "not-contacted"
+  - title: "[a,b]-factorization of a graph"
+    authors:
+      - "Mikio Kano"
+    type: "other"
+    location: "Thesis, Osaka University (1984), hdl:11094/27765, Lemma 2.2"
+    relationship: "background"
+    note: >-
+      Exact statement used for the formalization (citing Lovász 1970 and Tutte, Graph factors,
+      Combinatorica 1 (1981), Theorem 7.2), with the hypothesis g ≤ f only.
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "A simple existence criterion for (g < f)-factors"
+    authors:
+      - "Katherine Heinrich"
+      - "Pavol Hell"
+      - "David G. Kirkpatrick"
+      - "Guizhen Liu"
+    id: "doi:10.1016/0012-365X(90)90387-W"
+    type: "paper"
+    location: "Discrete Mathematics 85 (1990), 313–317"
+    relationship: "formalizes"
+    note: "The corollary for g < f, derived here from Lovász's theorem."
+    license: "all rights reserved"
+    author_endorsement: "not-contacted"
+
+related_formalizations:
+  - id: "PALOMAR-2026-10-18-000005 (jtraverso/tutte-f-factor @ dc3bbce)"
+    relationship: "builds-on"
+    note: >-
+      Pinned dependency: Tutte's f-factor theorem FFactor.tutte_f_factor, its odd-component count
+      FFactor.oddCount and the helper lemmas FFactor.even_sum_card_adj,
+      FFactor.label_eq_of_reachable, FFactor.card_filter_sum_type, FFactor.card_filter_congr'.
+
+status:
+  scope: >-
+    Lovász's (g,f)-factor theorem for finite simple graphs with g ≤ f natural-number valued, and the
+    g < f corollary. Not formalized: multigraphs and loops, integer-valued (possibly negative) g,
+    the parity (g,f)-factor theorem and Lovász's structure theory (the Gallai–Edmonds type
+    decomposition of the 1970 paper).
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Claude Opus 5.5"]
+      framework: "Claude Code (Anthropic)"
+      tool_setup: >-
+        Checked the statement and the gadget inequality by brute force in Python on all graphs with
+        at most 5 vertices and random g ≤ f, wrote the Lean development (LovaszGF/), the
+        Challenge/Solution pair and the packaging under the author's direction, checked with lean
+        against the pinned dependencies, #print axioms and a comparison of the elaborated Challenge
+        and Solution statements (pp.all) (Lean v4.35.0-rc3, Mathlib
+        c55e6e786f49471c72fbddbec5415808896aec1e).
+      cost:
+        wall_time: "a few hours"
+        spend_usd: "subscription-based"
+        hardware: "local machine"
+      prompting_notes: "Natural-language instructions in Spanish, directed by the author."
+  spend_usd: "subscription-based"
+  notes: >-
+    The result was chosen by the human author; the Lean development is AI-written under the
+    author's direction and mechanically verified: no sorry, axioms limited to propext,
+    Classical.choice and Quot.sound, identical elaborated statements in the Challenge and the
+    Solution.
+
+fidelity:
+  divergences: >-
+    g and f take values in ℕ and g ≤ f is a hypothesis. deg_{G−S}(v) is the number of neighbours
+    of v outside S; the inequality is stated in ℤ. Components are Mathlib's connected components
+    of the induced subgraph on the complement of S ∪ T; e(C,T) is the sum over v ∈ C of the number
+    of neighbours of v in T.
+
+review:
+  status: "agent-reviewed"
+  reviewers:
+    - "Claude Opus 5.5 (AI agent in Claude Code, acting for the author)"
+  notes: >-
+    Agent review by Claude Opus 5.5, distinct from the mechanical verification: the statement was
+    compared with Kano's Lemma 2.2 and checked by brute force on all graphs with at most 5
+    vertices for random g ≤ f (both directions of the equivalence). No independent human review
+    has been performed. The result is classical; no mathematical novelty is claimed.
+
+alignment:
+  namespace: "LovaszGF"
+  statements:
+    - {source: "Lovász 1970: (g,f)-factor theorem", lean: "LovaszGF.lovasz_gf_factor", module: "LovaszGFChallenge", status: "proved"}
+    - {source: "Heinrich–Hell–Kirkpatrick–Liu 1990: g < f criterion", lean: "LovaszGF.gf_factor_of_lt", module: "LovaszGFChallenge", status: "proved"}
+
+acknowledgements: >-
+  Mathlib and the Lean community.
