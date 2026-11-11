@@ -35,12 +35,16 @@ theorem cast_oddCount (Γ : SimpleGraph X) (F : X → ℕ) (S T : Finset X) :
       ∑ w ∈ univ.filter (fun w => w ∉ S ∧ w ∉ T), ((F w + #{t ∈ T | Γ.Adj w t} : ℕ) : ZMod 2) := by
   unfold FFactor.oddCount
   rw [Nat.card_eq_fintype_card, Fintype.card_subtype, cast_card_filter_odd, ← Nat.cast_sum,
-    sum_fiberwise, ← Nat.cast_sum]
+    ← Nat.cast_sum]
   congr 1
-  symm
-  apply Finset.sum_subtype
-  intro x
-  simp
+  have h1 := Finset.sum_fiberwise (univ : Finset ↥(((S ∪ T : Finset X) : Set X)ᶜ))
+    ((Γ.induce ((S ∪ T : Finset X) : Set X)ᶜ).connectedComponentMk)
+    (fun w => F w + #{t ∈ T | Γ.Adj w t})
+  calc _ = ∑ i : ↥(((S ∪ T : Finset X) : Set X)ᶜ), (F i + #{t ∈ T | Γ.Adj i t}) := by
+        convert h1
+    _ = _ := (Finset.sum_subtype (univ.filter fun w => w ∉ S ∧ w ∉ T)
+        (p := fun w => w ∈ ((S ∪ T : Finset X) : Set X)ᶜ) (fun x => by simp)
+        (fun w => F w + #{t ∈ T | Γ.Adj w t})).symm
 
 theorem even_deficiency (Γ : SimpleGraph X) (F : X → ℕ) (S T : Finset X) (hST : Disjoint S T) :
     Even (∑ v ∈ S, F v + ∑ v ∈ T, F v + ∑ v ∈ T, #{u ∈ Γ.neighborFinset v | u ∉ S} +

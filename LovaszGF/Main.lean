@@ -35,6 +35,7 @@ theorem sum_gw (A : Finset (GW g f)) (F : GW g f → ℤ) :
     rw [← sum_filter]; congr 1; ext; simp
   rw [h1, Fintype.sum_sum_type, vpart, sum_filter, sum_filter]
 
+omit [DecidableEq V] in
 theorem sum_option_filter (P : Option (Slack g f) → Prop) [DecidablePred P]
     (F : Option (Slack g f) → ℤ) :
     ∑ o ∈ univ.filter P, F o = (if P none then F none else 0) +
@@ -120,6 +121,7 @@ theorem sum_ite_zero_one {α : Type*} (s : Finset α) (p : α → Prop) [Decidab
   refine sum_congr rfl fun x _ => ?_
   split_ifs <;> simp_all
 
+omit [DecidableEq V] in
 theorem sum_fs_univ (hgf : ∀ v, g v ≤ f v) : Even (∑ x, fs g f x) := by
   have h : ∑ x, fs g f x = ∑ v, f v + (∑ v, g v) % 2 + ∑ v, (f v - g v) := by
     rw [Fintype.sum_sum_type, Fintype.sum_option]
@@ -224,7 +226,6 @@ theorem tutteRHS_ge (hgf : ∀ v, g v ≤ f v) {Ss Ts : Finset (GW g f)} (hST : 
       rw [sum_eq_zero (s := univ.filter fun v => v ∉ vpart Ts)]
       · rw [add_zero]
         refine sum_congr (by ext; simp) fun t ht => ?_
-        simp only [mem_filter, mem_univ, true_and] at ht
         congr 1; ext i; simp [ht]
       · intro v hv
         simp only [mem_filter, mem_univ, true_and] at hv
@@ -233,12 +234,13 @@ theorem tutteRHS_ge (hgf : ∀ v, g v ≤ f v) {Ss Ts : Finset (GW g f)} (hST : 
         exact hi.2 (by simpa using hv)
     have h2' : ∑ t ∈ vpart Ts, (#{i : Fin (f t - g t) | (.inr (some ⟨t, i⟩) : GW g f) ∈ Ss} : ℤ) =
         ((#{y ∈ SY | ¬ y.1 ∉ vpart Ts} : ℕ) : ℤ) := by
-      rw [h2]; push_cast; rfl
+      rw [h2, Nat.cast_sum]
     rw [h2', ← h]
     push_cast
     ring
   have hN : (#{y : Slack g f | (.inr (some y) : GW g f) ∈ Ss ∪ Ts ∧
-      y.1 ∉ vpart Ss ∪ vpart Ts} : ℤ) ≤ #{y ∈ SY | y.1 ∉ vpart Ts} + #{y ∈ TY | y.1 ∉ vpart Ss} := by
+      y.1 ∉ vpart Ss ∪ vpart Ts} : ℤ) ≤
+        #{y ∈ SY | y.1 ∉ vpart Ts} + #{y ∈ TY | y.1 ∉ vpart Ss} := by
     have : #{y : Slack g f | (.inr (some y) : GW g f) ∈ Ss ∪ Ts ∧ y.1 ∉ vpart Ss ∪ vpart Ts} ≤
         #{y ∈ SY | y.1 ∉ vpart Ts} + #{y ∈ TY | y.1 ∉ vpart Ss} := by
       refine le_trans (card_le_card ?_) (card_union_le _ _)
@@ -334,21 +336,21 @@ theorem lovasz_of_exists_gf (H : SimpleGraph V) (hHG : H ≤ G)
     unfold tutteRHS lovaszRHS
     rw [sum_map, sum_map, sum_map]
     simp only [he, fs_inl]
-    have h0 : ∀ t ∈ T, (#{u ∈ (gadget G g f).neighborFinset (Sum.inl t) | u ∉ S.map e} : ℤ) =
+    have h0 : ∀ t ∈ T, (#{u ∈ (gadget G g f).neighborFinset (e t) | u ∉ S.map e} : ℤ) =
         #{u ∈ G.neighborFinset t | u ∉ S} + ((f t : ℤ) - g t) := by
       intro t _
-      rw [card_nbr_inl, hvS, filter_true_of_mem (fun i _ => by simp [he]), card_univ,
-        Fintype.card_fin]
-      have := hgf t
-      push_cast [this]
-      ring
+      rw [show e t = Sum.inl t from congrFun he t, card_nbr_inl, hvS, filter_true_of_mem
+        (p := fun i : Fin (f t - g t) => (.inr (some ⟨t, i⟩) : GW g f) ∉ S.map e)
+        (fun i _ => by simp [he]), card_univ, Fintype.card_fin, Nat.cast_add,
+        Nat.cast_sub (hgf t)]
     rw [sum_congr rfl h0]
     simp only [sum_add_distrib, sum_sub_distrib]
     ring
   have hq := hCount_le_oddCount (G := G) (Ss := S.map e) (Ts := T.map e)
   rw [hvS, hvT] at hq
   rw [hT] at ht'
-  have hq' : (hCount G g f S T : ℤ) ≤ FFactor.oddCount (gadget G g f) (fs g f) (S.map e) (T.map e) :=
+  have hq' : (hCount G g f S T : ℤ) ≤
+      FFactor.oddCount (gadget G g f) (fs g f) (S.map e) (T.map e) :=
     by exact_mod_cast hq
   linarith
 
@@ -374,12 +376,12 @@ theorem lovasz_gf_factor (G : SimpleGraph V) [DecidableRel G.Adj] (g f : V → �
           ∑ v ∈ T, ((#{u ∈ G.neighborFinset v | u ∉ S} : ℤ) - g v) := by
   constructor
   · rintro ⟨H, _, hHG, hdeg⟩ S T hST
-    rw [← lovaszRHS_eq]
+    rw [← lovaszRHS_eq (G := G) (g := g) (f := f)]
     exact lovasz_of_exists_gf H hHG (fun v => by rw [← degree_eq_card H v]; exact hdeg v) hgf
       S T hST
   · intro h
     obtain ⟨H, hHG, hdeg⟩ := exists_gf_of_lovasz hgf (fun S T hST => by
-      rw [lovaszRHS_eq]; exact h S T hST)
+      rw [lovaszRHS_eq (G := G) (g := g) (f := f)]; exact h S T hST)
     exact ⟨H, inferInstance, hHG, fun v => by rw [degree_eq_card H v]; exact hdeg v⟩
 
 /-- For `g < f` there are no tight components. -/

@@ -36,6 +36,7 @@ theorem card_filter_option {α : Type*} [Fintype α] (P : Option α → Prop) [D
     #{o | P o} = (if P none then 1 else 0) + #{a | P (some a)} := by
   simp only [card_filter, Fintype.sum_option]
 
+omit [DecidableEq V] in
 theorem card_filter_slack (P : Slack g f → Prop) [DecidablePred P] :
     #{y | P y} = ∑ v, #{i : Fin (f v - g v) | P ⟨v, i⟩} := by
   simp only [card_filter, Fintype.sum_sigma]
@@ -71,6 +72,7 @@ theorem card_fin_ge (n k : ℕ) : #{i : Fin n | k ≤ i.val} = n - k := by
     FFactor.card_filter_congr' _ _ (fun i => by omega)
   omega
 
+omit [Fintype V] [DecidableEq V] in
 theorem adj_inl_inr_iff {a : V} {o : Option (Slack g f)} :
     (gadget G g f).Adj (.inl a) (.inr o) ↔ ∃ i, o = some ⟨a, i⟩ := by
   rcases o with _ | ⟨v, i⟩
@@ -91,14 +93,18 @@ theorem exists_gf_of_factor (Hs : SimpleGraph (GW g f)) (hHs : Hs ≤ gadget G g
     (hdeg : ∀ x, #{u | Hs.Adj x u} = fs g f x) (hgf : ∀ v, g v ≤ f v) :
     ∃ H : SimpleGraph V, H ≤ G ∧ ∀ v, g v ≤ #{u | H.Adj v u} ∧ #{u | H.Adj v u} ≤ f v := by
   refine ⟨Hs.comap Sum.inl, fun a b h => hHs h, fun v => ?_⟩
-  have h1 := hdeg (.inl v)
-  rw [FFactor.card_filter_sum_type] at h1
+  have h1 : #{a | Hs.Adj (.inl v) (.inl a)} + #{o | Hs.Adj (.inl v) (.inr o)} = f v := by
+    have := hdeg (.inl v)
+    rw [FFactor.card_filter_sum_type, fs_inl] at this
+    exact this
   have h2 : #{o | Hs.Adj (.inl v) (.inr o)} ≤
-      #{o : Option (Slack g f) | (gadget G g f).Adj (.inl v) (.inr o)} :=
-    card_le_card (monotone_filter_right _ (fun o h => hHs h))
+      #{o : Option (Slack g f) | (gadget G g f).Adj (.inl v) (.inr o)} := by
+    apply card_le_card
+    intro o ho
+    simp only [mem_filter, mem_univ, true_and] at ho ⊢
+    exact hHs ho
   rw [card_adj_inl_inr] at h2
-  have h3 : #{u | (Hs.comap Sum.inl).Adj v u} = #{a | Hs.Adj (.inl v) (.inl a)} := rfl
-  simp only [fs_inl] at h1
+  show g v ≤ #{a | Hs.Adj (.inl v) (.inl a)} ∧ #{a | Hs.Adj (.inl v) (.inl a)} ≤ f v
   have := hgf v
   omega
 
@@ -142,13 +148,18 @@ theorem exists_factor_of_gf (hHG : H ≤ G)
   have hdeg' : ∀ v, g v ≤ d v ∧ d v ≤ f v := hdeg
   -- the unused vertices form an even set
   have hcardU : #{o | unused (g := g) (f := f) d o} =
-      (if (∑ v, g v) % 2 = 1 then 1 else 0) + ∑ v, (d v - g v) := by
+      (∑ v, g v) % 2 + ∑ v, (d v - g v) := by
     rw [card_filter_option, card_filter_slack]
     congr 1
-    · by_cases h : (∑ v, g v) % 2 = 1 <;> simp [unused, h]
+    · split_ifs with h
+      · have h' : (∑ v, g v) % 2 = 1 := h
+        omega
+      · have h' : ¬ (∑ v, g v) % 2 = 1 := h
+        omega
     · refine sum_congr rfl fun v _ => ?_
-      rw [FFactor.card_filter_congr' _ (fun i : Fin (f v - g v) => f v - d v ≤ i.val)
-        (fun i => Iff.rfl), card_fin_ge]
+      rw [FFactor.card_filter_congr'
+        (fun i : Fin (f v - g v) => unused (g := g) (f := f) d (some ⟨v, i⟩))
+        (fun i : Fin (f v - g v) => f v - d v ≤ i.val) (fun i => Iff.rfl), card_fin_ge]
       have := hdeg' v
       omega
   have hsumd : Even (∑ v, d v) := by
@@ -160,11 +171,9 @@ theorem exists_factor_of_gf (hHG : H ≤ G)
     sum_tsub_distrib _ (fun v _ => (hdeg' v).1)
   have hle : ∑ v, g v ≤ ∑ v, d v := sum_le_sum fun v _ => (hdeg' v).1
   have heven : Even ({o | unused (g := g) (f := f) d o} : Set (Option (Slack g f))).ncard := by
-    rw [Set.ncard_eq_toFinset_card', Set.toFinset_setOf, hcardU, hsub]
+    rw [Set.ncard_eq_toFinset_card', Set.toFinset_ofPred, hcardU, hsub]
     obtain ⟨k, hk⟩ := hsumd
-    split_ifs with h
-    · exact ⟨(∑ v, d v - ∑ v, g v + 1) / 2, by omega⟩
-    · exact ⟨(∑ v, d v - ∑ v, g v) / 2, by omega⟩
+    exact ⟨((∑ v, g v) % 2 + (∑ v, d v - ∑ v, g v)) / 2, by omega⟩
   have hclique : (⊤ : SimpleGraph (Option (Slack g f))).IsClique
       {o | unused (g := g) (f := f) d o} := fun x _ y _ h => h
   obtain ⟨M, hMv, hM⟩ := (hclique.even_iff_exists_isMatching (Set.toFinite _)).1 heven
@@ -212,23 +221,38 @@ theorem exists_factor_of_gf (hHG : H ≤ G)
         rw [card_eq_zero, filter_eq_empty_iff]; intro b _ h; exact h
       have h2 : #{o | Hs.Adj (.inr none) (.inr o)} = #{o | M.Adj none o} := rfl
       rw [h1, h2, hMc]
-      simp only [Set.mem_setOf_eq, unused]
-      split_ifs <;> omega
+      by_cases hu : unused (g := g) (f := f) d none
+      · rw [ite_eq_left (show none ∈ {o | unused (g := g) (f := f) d o} from hu)]
+        have : (∑ v, g v) % 2 = 1 := hu
+        omega
+      · rw [ite_eq_right (show none ∉ {o | unused (g := g) (f := f) d o} from hu)]
+        have : ¬ (∑ v, g v) % 2 = 1 := hu
+        omega
     · rw [FFactor.card_filter_sum_type, fs_some]
       have h1 : #{b | Hs.Adj (.inr (some ⟨v, i⟩)) (.inl b)} =
           if i.val < f v - d v then 1 else 0 := by
+        have hA : ∀ b, Hs.Adj (.inr (some ⟨v, i⟩)) (.inl b) ↔ v = b ∧ i.val < f b - d b :=
+          fun b => Iff.rfl
         split_ifs with h
         · rw [card_eq_one]; refine ⟨v, ?_⟩; ext b
-          simp only [Hs, extAdj, mem_filter, mem_univ, true_and, mem_singleton]
+          simp only [mem_filter, mem_univ, true_and, mem_singleton, hA]
           constructor
           · rintro ⟨rfl, _⟩; rfl
           · rintro rfl; exact ⟨rfl, h⟩
-        · rw [card_eq_zero, filter_eq_empty_iff]
-          rintro b _ ⟨rfl, h'⟩; exact h h'
+        · rw [card_eq_zero, eq_empty_iff_forall_notMem]
+          intro b hb
+          simp only [mem_filter, mem_univ, true_and, hA] at hb
+          obtain ⟨rfl, h'⟩ := hb
+          exact h h'
       have h2 : #{o | Hs.Adj (.inr (some ⟨v, i⟩)) (.inr o)} = #{o | M.Adj (some ⟨v, i⟩) o} := rfl
       rw [h1, h2, hMc]
-      simp only [Set.mem_setOf_eq, unused]
-      split_ifs <;> omega
+      by_cases hu : unused (g := g) (f := f) d (some ⟨v, i⟩)
+      · rw [ite_eq_left (show some ⟨v, i⟩ ∈ {o | unused (g := g) (f := f) d o} from hu)]
+        have : f v - d v ≤ i.val := hu
+        rw [ite_eq_right (show ¬ (i.val < f v - d v) by omega)]
+      · rw [ite_eq_right (show some ⟨v, i⟩ ∉ {o | unused (g := g) (f := f) d o} from hu)]
+        have : ¬ f v - d v ≤ i.val := hu
+        rw [ite_eq_left (show i.val < f v - d v by omega)]
 
 end Extend
 

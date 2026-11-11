@@ -67,22 +67,31 @@ def fs : GW g f → ℕ
 
 variable {G g f}
 
+omit [Fintype V] [DecidableEq V] in
 @[simp] theorem gadget_inl_inl {a b : V} :
     (gadget G g f).Adj (.inl a) (.inl b) ↔ G.Adj a b := Iff.rfl
+omit [Fintype V] [DecidableEq V] in
 @[simp] theorem gadget_inl_some {a : V} {y : Slack g f} :
     (gadget G g f).Adj (.inl a) (.inr (some y)) ↔ y.1 = a := Iff.rfl
+omit [Fintype V] [DecidableEq V] in
 @[simp] theorem gadget_some_inl {a : V} {y : Slack g f} :
     (gadget G g f).Adj (.inr (some y)) (.inl a) ↔ y.1 = a := Iff.rfl
+omit [Fintype V] [DecidableEq V] in
 @[simp] theorem gadget_inl_none {a : V} :
     ¬ (gadget G g f).Adj (.inl a) (.inr none) := id
+omit [Fintype V] [DecidableEq V] in
 @[simp] theorem gadget_none_inl {a : V} :
     ¬ (gadget G g f).Adj (.inr none) (.inl a) := id
+omit [Fintype V] [DecidableEq V] in
 @[simp] theorem gadget_inr_inr {x y : Option (Slack g f)} :
     (gadget G g f).Adj (.inr x) (.inr y) ↔ x ≠ y := by
   rcases x with _ | x <;> rcases y with _ | y <;> rfl
 
+omit [DecidableEq V] in
 @[simp] theorem fs_inl (v : V) : fs g f (.inl v) = f v := rfl
+omit [DecidableEq V] in
 @[simp] theorem fs_some (y : Slack g f) : fs g f (.inr (some y)) = 1 := rfl
+omit [DecidableEq V] in
 @[simp] theorem fs_none : fs g f (.inr none) = (∑ v, g v) % 2 := rfl
 
 /-- The `V`-part of a set of gadget vertices. -/
